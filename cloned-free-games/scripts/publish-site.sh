@@ -112,8 +112,9 @@ if [ -n "$SHELF_STAGE_DIR" ]; then
   # stage a different shelf than the one being folded.
   [ -d "$SHELF_STAGE_DIR/public" ] || die "SHELF_STAGE_DIR has no public/: $SHELF_STAGE_DIR"
   rm -rf "$SHELF_STAGE"; mkdir -p "$SHELF_STAGE"
-  cp -R "$SHELF_STAGE_DIR/public" "$SHELF_STAGE/public" || die "could not copy pre-staged shelf"
-  [ -d "$SHELF_STAGE_DIR/functions" ] && cp -R "$SHELF_STAGE_DIR/functions" "$SHELF_STAGE/functions"
+  # Copy the whole stage, not just public/+functions/: Pages Functions import
+  # ../../backend/**, so a stage stripped of its backend/ fails to bundle at upload.
+  cp -R "$SHELF_STAGE_DIR/." "$SHELF_STAGE/" || die "could not copy pre-staged shelf"
   echo "SHELF pre-staged from $SHELF_STAGE_DIR ($(find "$SHELF_STAGE/public" -type f | wc -l) files)"
 else
   sed -e "s|^STAGE=\$(mktemp -d); trap 'rm -rf \"\$STAGE\"' EXIT|STAGE=$SHELF_STAGE; rm -rf \"\$STAGE\"; mkdir -p \"\$STAGE\"|" \
@@ -206,10 +207,12 @@ python3 "$(dirname "$0")/verify-fold.py" --stage "$SHELF_STAGE" --shelf-ref "$SH
 
 # 3c. Stamp the build: which library ref, which shelf ref, what each face contains.
 #     Served at /site-fold.json so the live deployment can be identified without the gate.
+LIBRARY_REF=${LIBRARY_REF:-$(git -C "$SRC" rev-parse HEAD 2>/dev/null || echo none)}
+LIBRARY_BRANCH=${LIBRARY_BRANCH:-$(git -C "$SRC" rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)}
 python3 "$(dirname "$0")/site-fold-stamp.py" \
   --stage "$SHELF_STAGE/public" \
-  --library-ref "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || echo none)" \
-  --library-branch "$(git -C "$SRC" rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)" \
+  --library-ref "$LIBRARY_REF" \
+  --library-branch "$LIBRARY_BRANCH" \
   --shelf-ref "$SHELF_REF" \
   --shelf-repo "$(git -C "$SITE_REPO" rev-parse HEAD 2>/dev/null || echo none)" \
   || die "could not stamp the folded build"
