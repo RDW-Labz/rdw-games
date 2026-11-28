@@ -24,6 +24,8 @@ ACCOUNT=${CLOUDFLARE_ACCOUNT_ID:-1ed454d65f1c74ae9cd7089c2460deef}
 WORK=${WORK:-$HOME/.cache/rdw-games-publish/site}
 SITE_PATH=${SITE_PATH:-}                # URL path the catalog lands on ("" = site root)
 SHELF_PATH=${SHELF_PATH:-shelf}         # where the shelf moves to when the catalog takes root
+SHELF_REF=${SHELF_REF:-HEAD}            # git ref of SITE_REPO the shelf face is staged from
+SHELF_STAGE_DIR=${SHELF_STAGE_DIR:-}    # pre-staged shelf tree (public/ + functions/); skips deploy.sh
 DRY_RUN=${DRY_RUN:-}
 RELEASE_BASELINE=${RELEASE_BASELINE:-$HOME/.cache/rdw-games-publish/release-baseline.json}
 
@@ -69,7 +71,8 @@ if [ -n "$LIBRARY" ]; then
     python3 "$SRC/scripts/embed-probe.py" --workers 4 --wait 9 \
       || echo "WARN: embed probe failed; keeping existing embed-verified.json" >&2
   fi
-  python3 "$SRC/scripts/library-audit.py" --games-json "$CATSRC/games.json" || die "library audit failed"
+  LIB_SRC="$SRC" python3 "$SRC/scripts/library-audit.py" --src "$SRC" --site-repo "$SITE_REPO" \
+    --games-json "$CATSRC/games.json" || die "library audit failed"
 
   # Tile art: real in-game screenshots, one per live tile. REFRESH_ART=1 re-captures them
   # against a throwaway server that mirrors the deployed layout (/play/<slug>/ + /games/arcade/);
@@ -92,7 +95,7 @@ json.dump([{'name':r['name'],'slug':r.get('slug') or r['name'],'url':r['launch']
   fi
 
   python3 "$SRC/scripts/make-library.py" --audit "$SRC/.queue/library-audit.json" \
-    --art "$SRC/.queue/lib-art" --out "$WORK/catalog" || die "library face render failed"
+    --art "$SRC/.queue/lib-art" --site-repo "$SITE_REPO" --out "$WORK/catalog" || die "library face render failed"
   [ -s "$WORK/catalog/index.html" ] || die "library face produced no index.html"
   echo "LIBRARY $WORK/catalog"
 else
@@ -103,14 +106,25 @@ fi
 #    deploy.sh deletes its temp dir in an EXIT trap, so run a copy with the trap
 #    replaced by a fixed path.
 SHELF_STAGE="$WORK/stage"
-sed -e "s|^STAGE=\$(mktemp -d); trap 'rm -rf \"\$STAGE\"' EXIT|STAGE=$SHELF_STAGE; rm -rf \"\$STAGE\"; mkdir -p \"\$STAGE\"|" \
-    "$SITE_REPO/deploy.sh" > "$SITE_REPO/.deploy-stage.$$.sh" || die "could not prepare stager"
-chmod +x "$SITE_REPO/.deploy-stage.$$.sh"
-( cd "$SITE_REPO" && REF=HEAD STAGE_ONLY=1 CLOUDFLARE_ACCOUNT_ID="$ACCOUNT" ./.deploy-stage.$$.sh ) >"$WORK/stage.log" 2>&1
-rc=$?
-rm -f "$SITE_REPO/.deploy-stage.$$.sh"
-[ $rc -eq 0 ] || { tail -20 "$WORK/stage.log" >&2; die "shelf staging failed (rc=$rc)"; }
-grep -q "STAGE_ONLY=1: nothing uploaded" "$WORK/stage.log" || die "stager did not run in STAGE_ONLY mode"
+if [ -n "$SHELF_STAGE_DIR" ]; then
+  # A shelf face built elsewhere (another box, or a ref this checkout does not carry)
+  # arrives as a finished stage. Copy it in rather than re-running a stager that could
+  # stage a different shelf than the one being folded.
+  [ -d "$SHELF_STAGE_DIR/public" ] || die "SHELF_STAGE_DIR has no public/: $SHELF_STAGE_DIR"
+  rm -rf "$SHELF_STAGE"; mkdir -p "$SHELF_STAGE"
+  cp -R "$SHELF_STAGE_DIR/public" "$SHELF_STAGE/public" || die "could not copy pre-staged shelf"
+  [ -d "$SHELF_STAGE_DIR/functions" ] && cp -R "$SHELF_STAGE_DIR/functions" "$SHELF_STAGE/functions"
+  echo "SHELF pre-staged from $SHELF_STAGE_DIR ($(find "$SHELF_STAGE/public" -type f | wc -l) files)"
+else
+  sed -e "s|^STAGE=\$(mktemp -d); trap 'rm -rf \"\$STAGE\"' EXIT|STAGE=$SHELF_STAGE; rm -rf \"\$STAGE\"; mkdir -p \"\$STAGE\"|" \
+      "$SITE_REPO/deploy.sh" > "$SITE_REPO/.deploy-stage.$$.sh" || die "could not prepare stager"
+  chmod +x "$SITE_REPO/.deploy-stage.$$.sh"
+  ( cd "$SITE_REPO" && REF="$SHELF_REF" STAGE_ONLY=1 CLOUDFLARE_ACCOUNT_ID="$ACCOUNT" ./.deploy-stage.$$.sh ) >"$WORK/stage.log" 2>&1
+  rc=$?
+  rm -f "$SITE_REPO/.deploy-stage.$$.sh"
+  [ $rc -eq 0 ] || { tail -20 "$WORK/stage.log" >&2; die "shelf staging failed (rc=$rc)"; }
+  grep -q "STAGE_ONLY=1: nothing uploaded" "$WORK/stage.log" || die "stager did not run in STAGE_ONLY mode"
+fi
 [ -f "$SHELF_STAGE/public/index.html" ] || die "staged shelf has no index.html"
 echo "SHELF $(find "$SHELF_STAGE/public" -type f | wc -l) files staged"
 
@@ -140,7 +154,7 @@ PY
   cp "$WORK/catalog/games.json" "$SHELF_STAGE/public/catalog/games.json"
   # Tile art: real in-game screenshots captured by scripts/lib-art.mjs. Shipped as files
   # (not data URIs) so the face stays small and the browser can cache each tile.
-  if [ -d "$WORK/catalog/art" ]; then
+  if [ -d "$WORK/catalog/art" ] && [ -n "$(ls -A "$WORK/catalog/art" 2>/dev/null)" ]; then
     mkdir -p "$SHELF_STAGE/public/art"
     cp -f "$WORK/catalog/art"/* "$SHELF_STAGE/public/art/" || die "tile art copy failed"
     echo "ART $(ls "$SHELF_STAGE/public/art" | wc -l) tile screenshots"
@@ -183,10 +197,29 @@ if [ "$PROJECT" = internal-hybrid-builds ] && [ -z "$SITE_PATH" ] && [ -n "$LIBR
   fi
 fi
 
+# 3b. Fold gate: one deployment must carry BOTH faces — the studio shelf app at /shelf/
+#     and the library face at / — plus the gate function. A stage missing either face is
+#     exactly how the two publishers used to erase each other, so this is fail-closed.
+python3 "$(dirname "$0")/verify-fold.py" --stage "$SHELF_STAGE" --shelf-ref "$SHELF_REF" \
+  --shelf-src "$SITE_REPO" \
+  || die "staged site is not a folded site (see verify-fold output above)"
+
+# 3c. Stamp the build: which library ref, which shelf ref, what each face contains.
+#     Served at /site-fold.json so the live deployment can be identified without the gate.
+python3 "$(dirname "$0")/site-fold-stamp.py" \
+  --stage "$SHELF_STAGE/public" \
+  --library-ref "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || echo none)" \
+  --library-branch "$(git -C "$SRC" rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)" \
+  --shelf-ref "$SHELF_REF" \
+  --shelf-repo "$(git -C "$SITE_REPO" rev-parse HEAD 2>/dev/null || echo none)" \
+  || die "could not stamp the folded build"
+
 if [ -n "$DRY_RUN" ]; then
   echo "DRY_RUN: staged at $SHELF_STAGE (nothing uploaded)"
   exit 0
 fi
+
+[ -n "${CLOUDFLARE_API_TOKEN:-}" ] || die "CLOUDFLARE_API_TOKEN must be in this process's environment (the stored wrangler OAuth session is not a fallback)"
 
 # 4. Upload. branch=main makes this the production deployment behind game.cluerholdings.com.
 ( cd "$SHELF_STAGE" && WRANGLER_SEND_METRICS=false CLOUDFLARE_ACCOUNT_ID="$ACCOUNT" \
