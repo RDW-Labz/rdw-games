@@ -85,7 +85,8 @@ def kaos_shelf(site_repo: str) -> list[dict]:
         return []
     out = []
     for g in data.get("games", []):
-        if g.get("status") != "live":
+        status = g.get("status")
+        if status not in ("live", "archived"):
             continue
         path = (g.get("path") or "").strip("/")
         if not path:
@@ -99,10 +100,12 @@ def kaos_shelf(site_repo: str) -> list[dict]:
             "url": "/" + path + "/",
             "desc": (g.get("description") or "").strip(),
             "beta": (g.get("slug") in BETA_SLUGS),
+            "archived": status == "archived",
             "bytes": g.get("bytes") or 0,
         })
-    # the strongest titles first: Shatter World builds, then the rest by size
-    out.sort(key=lambda d: (0 if d["slug"].startswith("shatterworld") else 1,
+    # the strongest titles first: live before archive, Shatter World builds, then by size
+    out.sort(key=lambda d: (1 if d.get("archived") else 0,
+                            0 if d["slug"].startswith("shatterworld") else 1,
                             -1 * (d["bytes"] or 0), d["title"].lower()))
     return out
 
@@ -113,8 +116,11 @@ def door_html(cards: list[dict]) -> str:
     tiles = []
     for c in cards:
         badge = c["kicker"] + (" · beta" if c["beta"] else "")
+        if c.get("archived"):
+            badge += " · archived"
+        cls = "doorcard archived" if c.get("archived") else "doorcard"
         tiles.append(
-            f'<a class="doorcard" href="{html.escape(c["url"])}">'
+            f'<a class="{cls}" href="{html.escape(c["url"])}">'
             f'<span class="k">{html.escape(badge)}</span>'
             f'<strong>{html.escape(c["title"])}</strong>'
             f'<span class="d">{html.escape(c["desc"][:150])}</span>'
@@ -346,8 +352,8 @@ def render(tiles: list[dict], report: dict, shelf: list[dict] | None = None) -> 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Playable — game library</title>
-<meta name="description" content="Every game here plays in the browser. No downloads, no installs.">
+<title>Playable — studio shelf and game library</title>
+<meta name="description" content="One site: the studio shelf and every library game that plays in the browser. No downloads, no installs.">
 <style>
 :root{{
   --bg:#07090f; --bg2:#0b0f18; --card:#121826; --line:#1e2938;
@@ -381,6 +387,11 @@ h1{{font-size:26px;letter-spacing:-0.4px;margin:0;font-weight:750}}
 .stat .l{{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim)}}
 .stat.live .n{{color:var(--accent)}} .stat.queue .n{{color:var(--gold)}}
 .stat.shelf_stat .n{{color:#9bd0ff}}
+.nav{{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0}}
+.nav a{{text-decoration:none;font-size:12.5px;font-weight:640;color:var(--dim);border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px;background:#0d1421}}
+.nav a:hover{{color:var(--ink);border-color:#3b5573}}
+.nav a[aria-current=page]{{background:var(--accent);color:#04121a;border-color:var(--accent)}}
 .tools{{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:26px 0 20px}}
 #q{{flex:1 1 260px;min-width:200px;background:#0e1420;border:1px solid var(--line);border-radius:12px;
   color:var(--ink);padding:11px 14px;font:inherit;outline:none}}
@@ -403,6 +414,7 @@ h1{{font-size:26px;letter-spacing:-0.4px;margin:0;font-weight:750}}
   border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#0c121ecc;
   transition:transform .16s ease,border-color .16s ease}}
 .doorcard:hover,.doorcard:focus-visible{{transform:translateY(-3px);border-color:#3b5573;box-shadow:0 20px 34px -22px #000}}
+.doorcard.archived{{opacity:.62}}
 .doorcard .k{{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}}
 .doorcard strong{{font-size:15.5px;line-height:1.2;font-weight:680}}
 .doorcard .d{{font-size:12.5px;color:var(--dim);line-height:1.4;
@@ -460,9 +472,15 @@ footer{{margin-top:40px;color:#6f7f96;font-size:12px;border-top:1px solid var(--
       <div class="mark">▸</div>
       <div>
         <h1>Playable</h1>
-        <p>Cluer Holdings — the game library</p>
+        <p>Cluer Holdings — studio shelf + game library</p>
       </div>
     </div>
+    <nav class="nav" aria-label="Site">
+      <a href="/" aria-current="page">Library</a>
+      <a href="/shelf/">Studio shelf</a>
+      <a href="/games/arcade/">Arcade</a>
+      <a href="/play/">In-browser</a>
+    </nav>
     <div class="stats">
       <div class="stat live"><div class="n">{live}</div><div class="l">play now</div></div>
       <div class="stat shelf_stat"><div class="n">{len(shelf)}</div><div class="l">studio shelf</div></div>
