@@ -25,6 +25,7 @@ var ASSETS = [
   './shell/styles.css',
   './shell/app.js',
   './shell/lib/gamekit.js',
+  './shell/lib/cluer-pad.js',
   './shell/lib/art.js',
   './shell/lib/fx.js',
   './shell/lib/catalog.data.js',

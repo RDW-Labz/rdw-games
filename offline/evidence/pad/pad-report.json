@@ -1,0 +1,80 @@
+{
+  "at": "2026-12-06T00:25:00.336Z",
+  "results": [
+    {
+      "name": "vaultbreak · pad detected",
+      "pass": true,
+      "note": "{\"connected\":true,\"id\":\"Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)\",\"family\":\"Xbox\",\"profile\":\"vaultbreak\",\"axes\":{\"x\":0,\"y\":0,\"rx\":0,\"ry\":0},\"held\":[]}"
+    },
+    {
+      "name": "vaultbreak · A starts",
+      "pass": true,
+      "note": "title -> play"
+    },
+    {
+      "name": "vaultbreak · D-pad steps",
+      "pass": true,
+      "note": "16,13 -> 17,13"
+    },
+    {
+      "name": "vaultbreak · deadzone 0.18 holds",
+      "pass": true,
+      "note": "0.12 -> 0 · 0.92 -> 0.902"
+    },
+    {
+      "name": "vaultbreak · hold fires once",
+      "pass": true,
+      "note": "turns 2 -> 3"
+    },
+    {
+      "name": "vaultbreak · disconnect releases",
+      "pass": true,
+      "note": "{\"connected\":false,\"id\":null,\"family\":null,\"profile\":\"vaultbreak\",\"axes\":{\"x\":0,\"y\":0,\"rx\":0,\"ry\":0},\"held\":[]}"
+    },
+    {
+      "name": "vaultbreak · reconnect picks up",
+      "pass": true,
+      "note": "{\"connected\":true,\"id\":\"Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)\",\"family\":\"Xbox\",\"profile\":\"vaultbreak\",\"axes\":{\"x\":0,\"y\":0,\"rx\":0,\"ry\":0},\"held\":[]}"
+    },
+    {
+      "name": "vaultbreak · hint dismisses",
+      "pass": true,
+      "note": "flex -> none"
+    },
+    {
+      "name": "nulltrace · pad detected",
+      "pass": true,
+      "note": "{\"connected\":true,\"id\":\"Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)\",\"family\":\"Xbox\",\"profile\":\"nulltrace\",\"axes\":{\"x\":0,\"y\":0,\"rx\":0,\"ry\":0},\"held\":[]}"
+    },
+    {
+      "name": "nulltrace · RT click starts",
+      "pass": true,
+      "note": "false -> true"
+    },
+    {
+      "name": "nulltrace · A feeds GK jump",
+      "pass": true,
+      "note": "GK jump=true"
+    },
+    {
+      "name": "nulltrace · A lifts the hero",
+      "pass": true,
+      "note": "y 599 -> 481.58"
+    },
+    {
+      "name": "ember-drift · pad detected",
+      "pass": true,
+      "note": "{\"connected\":true,\"id\":\"Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)\",\"family\":\"Xbox\",\"profile\":\"ember-drift\",\"axes\":{\"x\":0,\"y\":0,\"rx\":0,\"ry\":0},\"held\":[]}"
+    },
+    {
+      "name": "ember-drift · A starts",
+      "pass": true,
+      "note": "false -> true"
+    },
+    {
+      "name": "ember-drift · left stick feeds GK",
+      "pass": true,
+      "note": "GK state.x=0.8780487804878048"
+    }
+  ]
+}

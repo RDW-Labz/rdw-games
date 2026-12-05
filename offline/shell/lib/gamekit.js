@@ -282,12 +282,29 @@
       if (k === 'e' || k === 'Enter') { state.use = down; if (opts.onPress && down) opts.onPress('use'); if (opts.onRelease && !down) opts.onRelease('use'); }
     }
 
-    return {
+    var api = {
       state: state,
       root: root,
       show: function (v) { root.style.display = v ? 'flex' : 'none'; },
-      destroy: function () { root.remove(); }
+      destroy: function () { root.remove(); },
+      /* A physical pad drives exactly the same state and callbacks as a touch
+       * press (one shared gamepad runtime calls this; see shell/lib/cluer-pad.js). */
+      press: function (key, down) {
+        down = !!down;
+        if (!!state[key] === down) return;
+        state[key] = down;
+        if (down && opts.onPress) opts.onPress(key);
+        if (!down && opts.onRelease) opts.onRelease(key);
+        if (down) GK.buzz(8);
+      },
+      releaseAll: function () {
+        for (var k in state) if (state[k] === true) api.press(k, false);
+        state.x = 0; state.y = 0;
+      }
     };
+    GK.pads = GK.pads || [];
+    GK.pads.push(api);
+    return api;
   };
 
   /* ---------- tiny helpers games keep re-implementing ---------- */
