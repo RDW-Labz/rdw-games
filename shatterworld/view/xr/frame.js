@@ -1,6 +1,6 @@
 // ---- per-frame: inputs -> game, head pose, UI ----------------------------------------------------------------------------------------
 function vrReadInputs() {
-  XI[0].has = XI[1].has = false; const srcs = VR.session.inputSources;
+  XI[0].has = XI[1].has = false; const srcs = VR.session ? VR.session.inputSources : (XRV.sim ? XRV.srcs : []);
   for (let i = 0; i < srcs.length; i++) {
     const s = srcs[i], h = s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : -1; if (h < 0) continue;
     const X = XI[h], gp = s.gamepad; X.has = true; X.src = s; X.hand = !!s.hand;
@@ -15,6 +15,14 @@ function vrReadInputs() {
     X.m = (X.trigOn ? 1 : 0) | (X.gripOn ? 2 : 0) | (X.b4 ? 4 : 0) | (X.b5 ? 8 : 0) | (X.stick ? 16 : 0); X.rawRise = X.m & ~X.pm; X.pm = X.m; }
 }
 function vrHead(rdt) {
+  if (XRV.sim) { // emulated headset: the same per-view pose a real XR frame supplies
+    const h = xrvHeadPose(); VR.headOk = !!h; if (!h) return;
+    VR.hpx = h.pos.x; VR.hpy = h.pos.y; VR.hpz = h.pos.z;
+    _va.set(0, 0, -1).applyQuaternion(h.quat); _vb.set(0, 1, 0).applyQuaternion(h.quat); VR.fy = _va.y;
+    let gx = _va.x, gz = _va.z; const l = Math.hypot(gx, gz); if (l > 1e-4) { gx /= l; gz /= l; } VR.gx = gx; VR.gz = gz;
+    CAM.yaw = XRV.baseYaw + xrvHeadYaw(h.quat); VR.first = false;
+    return;
+  }
   const xc = renderer.xr.getCamera(), cs = xc.cameras; VR.headOk = cs.length > 0; if (!VR.headOk) return;
   const c0 = cs[0], c1 = cs.length > 1 ? cs[1] : c0;
   VR.hpx = (c0.position.x + c1.position.x) * 0.5; VR.hpy = (c0.position.y + c1.position.y) * 0.5; VR.hpz = (c0.position.z + c1.position.z) * 0.5;
@@ -22,6 +30,7 @@ function vrHead(rdt) {
   const w = Math.max(0, -_va.y); let gx = _va.x + _vb.x * w, gz = _va.z + _vb.z * w; const l = Math.hypot(gx, gz); if (l > 1e-4) { gx /= l; gz /= l; } else { gx = VR.gx; gz = VR.gz; }
   VR.gx = gx; VR.gz = gz; const c = Math.cos(VR.yaw), s = Math.sin(VR.yaw); const ty = Math.atan2(gx * c + gz * s, -gx * s + gz * c);
   CAM.yaw += angDiff(CAM.yaw, ty) * (VR.first ? 1 : 1 - Math.exp(-14 * rdt)); VR.first = false; // the sim's camera-relative movement basis IS the head yaw
+  if (vrCfg.view !== 'table') { const h = xrvHeadPose(); if (h) CAM.yaw = XRV.baseYaw + xrvHeadYaw(h.quat); } // world modes: head yaw + base offset
 }
 function vrPlaceTable() { // put the diorama in front of the viewer, below eye level, facing so the hero runs away from them
   if (!VR.headOk) return;
@@ -42,17 +51,29 @@ function vrActions(rdt) {
   VRIN.mag = mag > 0 ? clamp(mag / 0.85, 0.22, 1) : 0; VRIN.x = ix; VRIN.z = iz;
   xkey(' ', play && !!(R.e & 4)); xkey('z', play && !!(R.e & 8)); xkey('shift', play && !!(L.e & 16));
   if (play && (R.rise & 16)) { VR.eT = 0.12; VR.eKey = true; keys.add('e'); VR.eKey = false; } if (VR.eT > 0) { VR.eT -= rdt; if (VR.eT <= 0) keys.delete('e'); } // R-stick click: talk / flip pad
-  const gvh = gvPokeActions(play); gvStickActions(play, rdt, L, R); const fireNow = play && !!((L.e | (gvh >= 0 ? 0 : R.e)) & 1), placeNow = gvPlaceLogic(play, L, R, rdt);
+  const gvh = gvPokeActions(play); gvStickActions(play, rdt, L, R); const fireNow = play && !vrCfg.teleport && !!((L.e | (gvh >= 0 ? 0 : R.e)) & 1), placeNow = gvPlaceLogic(play, L, R, rdt);
+  // teleport toggle: left trigger aims, release drops the hero on the marked ground point
+  if (vrCfg.teleport && vrCfg.view !== 'table' && play) {
+    const src = L.has ? L.src : (R.has ? R.src : null);
+    if (src && L.trig > 0.55) { xrvAimTeleport(src); XRV.tpArmed = true; }
+    else if (XRV.tpArmed) { xrvCommitTeleport(); XRV.tpArmed = false; }
+  }
   if (fireNow !== VR.fire) { VR.fire = fireNow; padFire(fireNow); if (fireNow) VR.fireHand = (R.e & 1) ? 1 : 0; }
   if (placeNow !== VR.place) { VR.place = placeNow; padPlace(placeNow); }
-  // ---- Y: pause menu (tap) / inventory (hold); X: tap = table size, hold = recentre ------------------------------------------------------------------------------
+  // ---- Y: pause menu (tap) / inventory (hold); X: tap = view mode, hold = recentre ------------------------------------------------------------------------------
   if (vrYLogic(rdt, L)) return; // Y: tap = pause / resume (at release), hold 0.4 s = inventory
-  if (L.m & 4) { VR.xHold += rdt; if (VR.xHold > 0.6 && !VR.xDone) { VR.xDone = true; vrPlaceTable(); VR.fade = 1; vrHaptic(0, 0.5, 60); toast('Table recentred'); } }
-  else { if (VR.xHold > 0 && !VR.xDone) vrCycleSize(); VR.xHold = 0; VR.xDone = false; }
+  if (L.m & 4) { VR.xHold += rdt; if (VR.xHold > 0.6 && !VR.xDone) { VR.xDone = true; if (vrCfg.view === 'table') vrPlaceTable(); else xrvRecentre(); VR.fade = 1; vrHaptic(0, 0.5, 60); } }
+  else { if (VR.xHold > 0 && !VR.xDone) xrvToggleView(); VR.xHold = 0; VR.xDone = false; }
+  // both grips held 0.6 s: recentre the view (spec comfort control)
+  if (vrCfg.view !== 'table' && L.has && R.has && L.grip > 0.6 && R.grip > 0.6) {
+    XRV.gripT += rdt;
+    if (XRV.gripT > 0.6 && !XRV.gripDone) { XRV.gripDone = true; xrvRecentre(); vrHaptic(0, 0.4, 40); vrHaptic(1, 0.4, 40); }
+  } else { XRV.gripT = 0; XRV.gripDone = false; }
   // ---- right stick: snap turn (30 deg per flick, re-armed when the stick returns) or smooth turn ----------------------------------------
   const rx = R.has ? R.ax : 0;
-  if (vrCfg.snap) { if (VR.snapArmed) { if (Math.abs(rx) > VRT.snapOn) { VR.yaw -= Math.sign(rx) * VRT.snapDeg * PI / 180; VR.snapArmed = false; VR.turns++; vrHaptic(1, 0.12, 12); } } else if (Math.abs(rx) < VRT.snapOff) VR.snapArmed = true; }
-  else { const m = Math.abs(rx); if (m > VRT.stickDead) VR.yaw -= Math.sign(rx) * (m - VRT.stickDead) / (1 - VRT.stickDead) * VRT.smoothDegPerSec * PI / 180 * rdt; VR.snapArmed = true; }
+  const turn = (rad) => { if (vrCfg.view === 'table') VR.yaw -= rad; else XRV.baseYaw -= rad; };
+  if (vrCfg.snap) { if (VR.snapArmed) { if (Math.abs(rx) > VRT.snapOn) { turn(Math.sign(rx) * VRT.snapDeg * PI / 180); VR.snapArmed = false; VR.turns++; vrHaptic(1, 0.12, 12); } } else if (Math.abs(rx) < VRT.snapOff) VR.snapArmed = true; }
+  else { const m = Math.abs(rx); if (m > VRT.stickDead) { turn(Math.sign(rx) * (m - VRT.stickDead) / (1 - VRT.stickDead) * VRT.smoothDegPerSec * PI / 180 * rdt); } VR.snapArmed = true; }
 }
 function vrUiMode() { return G.state === 'menu' ? 'start' : G.state === 'pause' ? 'pause' : G.state === 'dead' ? (G.won || (RIFT && RIFT.won) ? 'win' : 'lose') : G.state === 'inv' ? 'inv' : G.state === 'perk' ? 'perk' : G.state === 'cls' ? 'cls' : G.state === 'sta' ? 'sta' : 'none'; }
 function vrUiOpen(mode) {
@@ -77,6 +98,10 @@ function vrUiClick(id) {
     case 'resume': resumeGame(); break;
     case 'menu': toMenu(); break;
     case 'size': vrCycleSize(); break;
+    case 'view': xrvToggleView(); break;
+    case 'tp': vrCfg.teleport = vrCfg.teleport ? 0 : 1; vrSaveCfg(); toast(vrCfg.teleport ? 'Move: teleport (left trigger)' : 'Move: stick'); UI.dirtyMain = true; break;
+    case 'seat': vrCfg.seated = vrCfg.seated ? 0 : 1; vrSaveCfg(); toast(vrCfg.seated ? 'Seated (eye 1.2 m)' : 'Standing (eye 1.6 m)'); UI.dirtyMain = true; break;
+    case 'vig': vrCfg.vignette = vrCfg.vignette ? 0 : 1; vrSaveCfg(); toast(vrCfg.vignette ? 'Comfort vignette on' : 'Comfort vignette off'); UI.dirtyMain = true; break;
     case 'turn': vrCfg.snap = vrCfg.snap ? 0 : 1; vrSaveCfg(); toast(vrCfg.snap ? 'Snap turn 30°' : 'Smooth turn'); UI.dirtyMain = true; break;
     case 'qual': vrSetQuality(vrCfg.q === 'vr' ? 'vrlite' : 'vr'); toast(vrCfg.q === 'vr' ? 'VR graphics' : 'VR lite graphics (smaller shadows, fewer blocks)'); UI.dirtyMain = true; break;
     case 'exit': vrExit(); break;
@@ -132,7 +157,7 @@ function vrCaptionPoll(rdt) { // allocation-free: DOM class reads + the sequence
   if (ch) { vrDrawCaption(); if (UI.rp && UI.rp.mesh.visible) RV.dirty = true; }
 }
 function vrPre(rdt) {
-  if (!UI.built || !VR.session) return;
+  if (!UI.built || (!VR.session && !XRV.sim)) return;
   vrReadInputs(); vrHead(rdt);
   if (VR.needAnchor && VR.headOk) vrPlaceTable();
   vrActions(rdt); vrUiFrame(rdt); vrCaptionPoll(rdt); vrRpgPre(rdt); gvPre(rdt);

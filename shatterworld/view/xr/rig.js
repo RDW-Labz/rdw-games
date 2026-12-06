@@ -1,5 +1,6 @@
 // ---- the rig: camera dolly follows the hero (replaces the flat chase camera in VR) ---------------------------------------------------
 function vrRig(dt, rdt) {
+  if (vrCfg.view !== 'table' && xrvApplyWorldRig(dt, rdt)) return; // first / third person at human scale
   const sc = VR.S;
   if (VR.snapFollow) { VR.hx = P.x; VR.hy = P.y; VR.hz = P.z; VR.gy = P.y; VR.lpx = P.x; VR.lpy = P.y; VR.lpz = P.z; VR.snapFollow = false; }
   const dx = P.x - VR.lpx, dy = P.y - VR.lpy, dz = P.z - VR.lpz; VR.lpx = P.x; VR.lpy = P.y; VR.lpz = P.z; const bd = VRT.blinkDist + 20 * rdt;
