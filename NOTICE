@@ -1,0 +1,13 @@
+Third-party components
+
+This repository contains third-party components that remain under their own
+licences. Their licence texts ship with the code at the paths below; those
+licences govern those files and the LICENSE at the repository root does not
+override them.
+
+  - offline/LICENSE
+  - offline/vendor/three/LICENSE
+  - putt-drop/LICENSE
+
+Where a component's licence requires attribution, the notice ships beside the
+component. Do not remove or rewrite those files when redistributing.
