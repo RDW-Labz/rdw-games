@@ -1,6 +1,6 @@
 // ---- shard collection ----------------------------------------------------------------------------------------------------------
 function collectShard(s) {
-  if (s.got || G.trans || SH.on) return; s.got = true; s.mesh.visible = false; G.shards++; G.totalShards++; G.flags[G.act][s.id] = 1; G.score += 1000; sfx('shard'); sparkBurst(s.x, s.y, s.z, 40, 0xffd060, 9); P.hp = TUNING.hp; heroKick(hero, 10); updateHUD();
+  if (s.got || G.trans || SH.on) return; s.got = true; s.mesh.visible = false; G.shards++; G.totalShards++; G.flags[G.act][s.id] = 1; G.shardChain = (G.shardChainT > 0) ? Math.min(4, (G.shardChain || 1) + 1) : 1; G.shardChainT = 45; G.score += 1000 * G.shardChain; if (G.shardChain > 1) toast('SHARD CHAIN x' + G.shardChain); sfx('shard'); sparkBurst(s.x, s.y, s.z, 40, 0xffd060, 9); P.hp = TUNING.hp; heroKick(hero, 10); updateHUD();
   const fy = floorAt(s.x, s.z, s.y); const stand = fy > -1e8 ? fy : P.y;
   if (s.final) { // world shatter -> next act
     G.ck = G.act >= 3 ? { act: 4, coins: G.coins, t: G.t } : { act: G.act + 1, O: { x: Math.floor(s.x), y: Math.round(stand), z: Math.floor(s.z) }, pos: null, coins: G.coins, t: G.t, shatterPending: true }; // dying mid-transition restarts at the next act's beginning
