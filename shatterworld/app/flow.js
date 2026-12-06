@@ -1,7 +1,7 @@
 // ============================================================================
 // GAME FLOW: state machine, HUD, acts, checkpoints, shard collection, menu/pause/dead, main loop, debug hooks
 // ============================================================================
-const G = { state: 'menu', act: 1, shards: 0, shardsTotal: 5, totalShards: 0, coins: 0, runCoins: 0, score: 0, t: 0, best: 0, slow: 1, flash: 0, flashRed: 0, hitstop: 0, trans: null, cine: 0, cineLock: false, atmT: 0, coinCombo: 0, coinComboT: 0, deaths: 0, ck: null, flags: { 1: [], 2: [], 3: [] }, won: false, started: false, finale: null, nsd: -1, nextShard: null };
+const G = { state: 'menu', act: 1, shards: 0, shardsTotal: 5, totalShards: 0, coins: 0, runCoins: 0, score: 0, t: 0, best: 0, slow: 1, flash: 0, flashRed: 0, hitstop: 0, trans: null, cine: 0, cineLock: false, atmT: 0, coinCombo: 0, coinComboT: 0, shardChain: 0, shardChainT: 0, deaths: 0, ck: null, flags: { 1: [], 2: [], 3: [] }, won: false, started: false, finale: null, nsd: -1, nextShard: null };
 const ACT_NAMES = { 1: 'ACT I · GOLDEN VALLEY', 2: 'ACT II · SKY ARCHIPELAGO', 3: 'ACT III · NEON CANYON', 4: 'FINALE · BLOOM' };
 const ACT_SHARDS = { 1: 5, 2: 4, 3: 3 };
 try { G.best = +localStorage.getItem('swn_best') || 0; } catch (e) { }
@@ -14,6 +14,7 @@ function updateHUD() {
   $('actName').textContent = ACT_NAMES[G.act] || ''; $('coinN').textContent = G.coins; const sh = $('shards'); const n = ACT_SHARDS[G.act] || 0;
   if (sh.childElementCount !== n) { sh.innerHTML = ''; for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'sh'; sh.appendChild(d); } }
   for (let i = 0; i < sh.childElementCount; i++) sh.children[i].classList.toggle('on', i < G.shards);
+  { const c = $('shardChain'); if (c) { const on = (G.shardChain || 0) > 1 && (G.shardChainT || 0) > 0; c.style.display = on ? '' : 'none'; if (on) c.textContent = 'SHARD CHAIN x' + G.shardChain + '  ' + Math.ceil(G.shardChainT) + 's'; } }
   for (let i = 0; i < 3; i++) { const w = $('hpw' + i); if (w) { w.setAttribute('fill', i < P.hp ? (P.big ? '#ffd24a' : '#ff5a4a') : 'rgba(255,255,255,.1)'); } }
 }
 function updateBestLine() { $('best').textContent = G.best ? 'BEST TIME  ' + fmtTime(G.best) : 'COLLECT THE SUN SHARDS · BEAT THE CLOCK'; }

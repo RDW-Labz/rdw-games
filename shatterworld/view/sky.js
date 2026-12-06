@@ -64,8 +64,8 @@ void main(){
 const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), skyMat); sky.frustumCulled = false; sky.renderOrder = -100; scene.add(sky);
 
 // lights ---------------------------------------------------------------------------------------------------------------
-const hemi = new THREE.HemisphereLight(0x9ec4ff, 0x6b5a3a, 0.55); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffd29a, 3.1); sun.castShadow = true; scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0x9ec4ff, 0x6b5a3a, 0.44); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd29a, 3.55); sun.castShadow = true; scene.add(sun, sun.target);
 sun.shadow.bias = -0.00045; sun.shadow.normalBias = 0.06;
 function configureShadow() {
   const on = Q.shadow > 0; renderer.shadowMap.enabled = on; sun.castShadow = on; renderer.shadowMap.type = Q.vr ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -90,7 +90,7 @@ function applyAtmosphere() {
   U.sunCol.value.copy(ATM.sun).multiplyScalar(1.0);
   sun.color.copy(ATM.sun); sun.intensity = ATM.sunI; hemi.color.copy(ATM.hemiS); hemi.groundColor.copy(ATM.hemiG); hemi.intensity = ATM.hemiI * (Q.lite ? 2.1 : 1); if (envRT) scene.environment = Q.lite ? null : envRT.texture;
   scene.fog.color.copy(ATM.fog); scene.fog.density = ATM.fogD; skyMat.uniforms.uCloud.value = ATM.cloud; skyMat.uniforms.uStars.value = ATM.stars;
-  scene.environmentIntensity = ATM.env; renderer.toneMappingExposure = ATM.exp; if (beamMatRef) beamMatRef.uniforms.uCol.value.copy(ATM.sun);
+  scene.environmentIntensity = ATM.env; renderer.toneMappingExposure = ATM.exp * 1.05; if (beamMatRef) beamMatRef.uniforms.uCol.value.copy(ATM.sun);
 }
 setAtmosphere(1, 1, 0); applyAtmosphere();
 
@@ -98,7 +98,7 @@ setAtmosphere(1, 1, 0); applyAtmosphere();
 const waterMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, fog: true,
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uHW: { value: texHW }, uNoise: { value: NOISE }, uTime: U.time, uWY: { value: WATER_Y }, uWave: U.wave, uWaveB: U.waveB,
-    uZen: { value: ATM.zen }, uMid: { value: ATM.mid }, uHor: { value: ATM.hor }, uGnd: { value: ATM.gnd }, uSunDir: U.sunDir, uSunCol: U.sunCol, uDeep: { value: new THREE.Color(0x0a3a46) }, uShallow: { value: new THREE.Color(0x4fb59a) }, uQ: { value: 2 }, uFade: { value: 1 } }]),
+    uZen: { value: ATM.zen }, uMid: { value: ATM.mid }, uHor: { value: ATM.hor }, uGnd: { value: ATM.gnd }, uSunDir: U.sunDir, uSunCol: U.sunCol, uDeep: { value: new THREE.Color(0x08313d) }, uShallow: { value: new THREE.Color(0x63c9ae) }, uQ: { value: 2 }, uFade: { value: 1 } }]),
   vertexShader: `varying vec3 vWP;
 #include <fog_pars_vertex>
 void main(){ vWP = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWP, 1.0); gl_Position = projectionMatrix * mvPosition;
@@ -126,7 +126,7 @@ void main(){
   float fr = 0.1 + 0.9 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
   vec3 body = mix(uShallow, uDeep, 1.0 - exp(-depth * 0.95));
   float bed = exp(-depth * 1.6);
-  body = mix(body, body * 1.5 + vec3(0.03, 0.05, 0.03), bed * 0.4);
+  body = mix(body, body * 1.6 + vec3(0.04, 0.07, 0.05), bed * 0.52);
   vec3 sk = skyBase(normalize(R));
   vec3 col = mix(body, sk, fr);
   float sp = pow(max(dot(normalize(R), uSunDir), 0.0), 220.0) * 10.0 + pow(max(dot(normalize(R), uSunDir), 0.0), 18.0) * 0.5;

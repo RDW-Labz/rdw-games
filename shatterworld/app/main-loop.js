@@ -25,6 +25,7 @@ function frame(rdt, doRender) {
     G.t += rdt; acc = Math.min(acc + sdt, 0.5);
     while (acc >= STEP) { if (!G.finale) stepHero(STEP); updateEnemies(STEP, U.time.value); updatePowerups(STEP); acc -= STEP; }
     if (G.coinComboT > 0) { G.coinComboT -= rdt; if (G.coinComboT <= 0) G.coinCombo = 0; }
+    if (G.shardChainT > 0) { G.shardChainT -= rdt; if (G.shardChainT <= 0) { G.shardChain = 0; updateHUD(); } else if (G.shardChain > 1 && Math.ceil(G.shardChainT) !== G._chainShown) { G._chainShown = Math.ceil(G.shardChainT); updateHUD(); } }
     // death
     deathCheck();
     PROMPT = ''; doRewind(sdt); updateCoins(sdt, U.time.value); updateShards(sdt, U.time.value); updateBlocks(sdt); updateNPC(sdt, U.time.value); updatePipesPads(sdt); updateRotators(sdt);

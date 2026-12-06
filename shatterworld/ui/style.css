@@ -63,6 +63,7 @@
   #pause #pauseBtns { position:absolute; left:0; right:0; bottom:8vh; display:flex; flex-direction:column; align-items:center; gap:8px; } /* merge: buttons live at the bottom so a click in the middle of the screen always resumes (the INVENTORY button used to push BACK TO MENU under the cursor) */
   #boot { position:fixed; inset:0; z-index:30; background:#0b1722; display:flex; align-items:center; justify-content:center; color:#ffd66b; letter-spacing:.4em; font-size:14px; transition:opacity .8s; }
   #boot.off { opacity:0; pointer-events:none; }
+  @media (max-width:430px) { #hudL { left:10px; top:10px; gap:3px; max-width:54vw; } #hudR { right:10px; top:8px; font-size:11px; line-height:1.35; } .act { font-size:10px; letter-spacing:.14em; } #coins { font-size:16px; } #shardChain { font-size:10px; } #hp { width:46px; height:46px; bottom:84px; } }
   @media (max-height:460px) { .cheat { grid-template-columns:repeat(4,1fr); font-size:10px; line-height:1.35; padding:6px 10px; gap:2px 12px; } #logo{ width:min(520px,60vw);} .mwrap{ gap:4px; } .tag{ display:none; } #hp{ width:46px; height:46px; }
     #vrPrompt { font-size:11px; padding:.3em 1em; } #ctaVR { font-size:13px; padding:.35em 1.4em; } body.vrmode #ctaVR { font-size:15px; } .vrstat { font-size:10px; } }
   @media (max-width:700px) and (min-height:461px) { .cheat { grid-template-columns:1fr 1fr; } }
