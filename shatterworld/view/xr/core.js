@@ -9,8 +9,8 @@
 const VRT = TUNING.vr;
 const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vector3(), _vq = new THREE.Quaternion();
 const vrNoop = () => { };
-const vrCfg = { size: VRT.sizeDefault, snap: 1, q: 'vr' }; // persisted: table size index, snap(1)/smooth(0) turning, VR graphics tier
-try { const o = JSON.parse(localStorage.getItem('swn_vr') || 'null'); if (o) { if (o.size >= 0 && o.size < VRT.scales.length) vrCfg.size = o.size | 0; vrCfg.snap = o.snap ? 1 : 0; if (o.q === 'vrlite') vrCfg.q = 'vrlite'; } } catch (e) { }
+const vrCfg = { size: VRT.sizeDefault, snap: 1, q: 'vr', view: 'third', teleport: 0, vignette: 1, seated: 0 }; // persisted: table size index, snap(1)/smooth(0) turning, VR graphics tier, view mode (first/third/table), locomotion, comfort, stance
+try { const o = JSON.parse(localStorage.getItem('swn_vr') || 'null'); if (o) { if (o.size >= 0 && o.size < VRT.scales.length) vrCfg.size = o.size | 0; vrCfg.snap = o.snap ? 1 : 0; if (o.q === 'vrlite') vrCfg.q = 'vrlite'; if (o.view === 'first' || o.view === 'third' || o.view === 'table') vrCfg.view = o.view; vrCfg.teleport = o.teleport ? 1 : 0; vrCfg.vignette = o.vignette === 0 ? 0 : 1; vrCfg.seated = o.seated ? 1 : 0; } } catch (e) { }
 function vrSaveCfg() { try { localStorage.setItem('swn_vr', JSON.stringify(vrCfg)); } catch (e) { } }
 function vrFbScale() { let v = VRT.fbScale; try { const u = parseFloat(new URLSearchParams(location.search).get('vrscale')); if (u >= 0.5 && u <= 1.5) v = u; } catch (e) { } return v; }
 Object.assign(VR, {

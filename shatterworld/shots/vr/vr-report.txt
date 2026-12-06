@@ -1,0 +1,138 @@
+PASS session-supported-and-button  {"supported":true,"cta":true}
+PASS session-started-third-default  {"mode":"third","presenting":true,"phase":"play"}
+PASS third-person-3m-behind-1.2m-above  {"horizontal":3,"above":1.2}
+PASS third-person-looks-at-player  {"dot":1}
+PASS first-person-eye-1.6m-above-player  {"horizontal":0,"above":1.6}
+PASS left-stick-moves-player-metres  {"dist":14.258,"along":1,"yawDeg":31.5,"vignette":0.5}
+PASS vignette-while-moving  {"vignette":0.5}
+PASS snap-turn-30-degrees  {"d1":-30,"d2":-30}
+PASS A-or-X-toggles-view  {"before":"first","after":"third"}
+PASS seated-eye-1.2m  {"above":1.2}
+PASS table-diorama-still-works  {"rigScale":12,"finite":true}
+PASS exit-restores-flat  {"presenting":false,"scale":1,"state":"play"}
+PASS zero-console-errors  {"count":0,"first":null}
+PASS phone-390x844  {"menu":{"state":"menu","cta":true,"vr":false},"play":{"state":"play","dist":11.28},"errors":[]}
+PASS desktop-1280x720  {"menu":{"state":"menu","cta":true,"vr":false},"play":{"state":"play","dist":11.242},"errors":[]}
+
+REPORT {
+ "vr": {
+  "session-supported-and-button": {
+   "pass": true,
+   "detail": {
+    "supported": true,
+    "cta": true
+   }
+  },
+  "session-started-third-default": {
+   "pass": true,
+   "detail": {
+    "mode": "third",
+    "presenting": true,
+    "phase": "play"
+   }
+  },
+  "third-person-3m-behind-1.2m-above": {
+   "pass": true,
+   "detail": {
+    "horizontal": 3,
+    "above": 1.2
+   }
+  },
+  "third-person-looks-at-player": {
+   "pass": true,
+   "detail": {
+    "dot": 1
+   }
+  },
+  "first-person-eye-1.6m-above-player": {
+   "pass": true,
+   "detail": {
+    "horizontal": 0,
+    "above": 1.6
+   }
+  },
+  "left-stick-moves-player-metres": {
+   "pass": true,
+   "detail": {
+    "dist": 14.258,
+    "along": 1,
+    "yawDeg": 31.5,
+    "vignette": 0.5
+   }
+  },
+  "vignette-while-moving": {
+   "pass": true,
+   "detail": {
+    "vignette": 0.5
+   }
+  },
+  "snap-turn-30-degrees": {
+   "pass": true,
+   "detail": {
+    "d1": -30,
+    "d2": -30
+   }
+  },
+  "A-or-X-toggles-view": {
+   "pass": true,
+   "detail": {
+    "before": "first",
+    "after": "third"
+   }
+  },
+  "seated-eye-1.2m": {
+   "pass": true,
+   "detail": {
+    "above": 1.2
+   }
+  },
+  "table-diorama-still-works": {
+   "pass": true,
+   "detail": {
+    "rigScale": 12,
+    "finite": true
+   }
+  },
+  "exit-restores-flat": {
+   "pass": true,
+   "detail": {
+    "presenting": false,
+    "scale": 1,
+    "state": "play"
+   }
+  },
+  "zero-console-errors": {
+   "pass": true,
+   "detail": {
+    "count": 0,
+    "first": null
+   }
+  }
+ },
+ "flat": {
+  "phone-390x844": {
+   "menu": {
+    "state": "menu",
+    "cta": true,
+    "vr": false
+   },
+   "play": {
+    "state": "play",
+    "dist": 11.28
+   },
+   "errors": []
+  },
+  "desktop-1280x720": {
+   "menu": {
+    "state": "menu",
+    "cta": true,
+    "vr": false
+   },
+   "play": {
+    "state": "play",
+    "dist": 11.242
+   },
+   "errors": []
+  }
+ }
+}

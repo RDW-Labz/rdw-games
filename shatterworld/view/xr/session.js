@@ -8,6 +8,7 @@ function vrMenuRefresh(msg, warn) {
 async function vrCheckSupport() {
   let ok = false;
   try { ok = !!(navigator.xr && navigator.xr.isSessionSupported && await navigator.xr.isSessionSupported('immersive-vr')); } catch (e) { ok = false; }
+  try { if (new URLSearchParams(location.search).get('xrtest') === '1') ok = true; } catch (e) { } // headless proof driver
   VR.supported = ok; VR.checked = true; if (!VR.presenting) vrMenuRefresh(); return ok;
 }
 function vrInit() {
@@ -19,6 +20,7 @@ function vrInit() {
 }
 async function vrEnter() {
   if (VR.presenting || VR.entering) return;
+  try { if (new URLSearchParams(location.search).get('xrtest') === '1') { VR.entering = true; const ok = xrvStartSim(); VR.entering = false; if (!ok) vrMenuRefresh('Could not start the test session', true); return; } } catch (e) { VR.entering = false; }
   if (!VR.supported) { vrMenuRefresh('VR not available here: open this page in Quest Browser', true); return; }
   VR.entering = true; vrMenuRefresh('Starting VR...');
   let session = null;
@@ -28,7 +30,7 @@ async function vrEnter() {
     VR.session = session; VR.sessionFeatures = session.enabledFeatures ? Array.from(session.enabledFeatures).join(',') : '';
     VR.floorY = 0; renderer.xr.setReferenceSpaceType('local-floor');
     if (session.enabledFeatures && Array.from(session.enabledFeatures).indexOf('local-floor') < 0) { renderer.xr.setReferenceSpaceType('local'); VR.floorY = 1.5; } // no floor space: origin is the eyes
-    renderer.xr.setFramebufferScaleFactor(vrFbScale()); renderer.xr.setFoveation(VRT.foveation);
+    renderer.xr.setFramebufferScaleFactor(vrCfg.q === 'vrlite' ? 0.85 : 1.0); renderer.xr.setFoveation(VRT.foveation);
     vrBuild(); VR.soft = detectSoftware(); VR.S = VRT.scales[vrCfg.size]; VR.prevQ = qName;
     applyQuality(vrCfg.q, true); // VR tier: no composer / bloom / god rays, small shadow map, trimmed grass + cubes (applied BEFORE the session starts so the canvas is still resizable)
     vrMergeAll(true); camera.near = VRT.near; camera.far = VRT.far; camera.updateProjectionMatrix();

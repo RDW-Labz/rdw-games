@@ -37,7 +37,7 @@ const TUNING = {
     beamLen: 16,                    // (world m) shard beam height in the diorama (flat: 90)
     shardVis: 48,                   // (world m) shards further than this from the hero are not drawn in VR (the arrow points to the nearest)
     blinkDist: 4, blinkTime: 0.35,  // a hero teleport (respawn / pipe) bigger than this in one frame blinks to black instead of sliding the table
-    fbScale: 0.9, foveation: 1,     // XR framebuffer scale (0.85-1.0; picked by estimated cost, NOT measured on a headset) and fixed foveation
+    fbScale: 1.0, foveation: 1,     // XR framebuffer scale (0.85-1.0; picked by estimated cost, NOT measured on a headset) and fixed foveation
     // ---- RPG layer in VR (see the <vr-rpg> block): diorama limits + panel sizes. (world m) = world metres, the rest real metres
     rpgVis: 22,                     // (world m) enemies / chests / crates / auras further than this from the hero are not drawn (the table rim is at 17.5 m, the fog hides what is beyond)
     rpgOutline: 11,                 // (world m) enemy toon outlines (a second mesh each) are only drawn this close to the hero, for elites / guardians and the nearest few
